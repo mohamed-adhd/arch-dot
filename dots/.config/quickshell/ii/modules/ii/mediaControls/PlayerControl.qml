@@ -25,6 +25,7 @@ Item { // Player instance
     property real maxVisualizerValue: 1000 // Max value in the data points
     property int visualizerSmoothing: 2 // Number of points to average for smoothing
     property real radius
+    readonly property bool hasTrackLength: (player?.lengthSupported ?? false) && Number.isFinite(player?.length) && player.length > 0
 
     property string displayedArtFilePath: root.downloaded ? Qt.resolvedUrl(artFilePath) : ""
 
@@ -219,7 +220,7 @@ Item { // Player instance
                         font.pixelSize: Appearance.font.pixelSize.small
                         color: blendedColors.colSubtext
                         elide: Text.ElideRight
-                        text: `${StringUtils.friendlyTimeForSeconds(root.player?.position)} / ${StringUtils.friendlyTimeForSeconds(root.player?.length)}`
+                        text: `${StringUtils.friendlyTimeForSeconds(root.player?.position ?? 0)} / ${root.hasTrackLength ? StringUtils.friendlyTimeForSeconds(root.player.length) : "--:--"}`
                     }
                     RowLayout {
                         id: sliderRow
@@ -240,15 +241,19 @@ Item { // Player instance
                             Loader {
                                 id: sliderLoader
                                 anchors.fill: parent
-                                active: root.player?.canSeek ?? false
+                                active: (root.player?.canSeek ?? false) && root.hasTrackLength
                                 sourceComponent: StyledSlider { 
                                     configuration: StyledSlider.Configuration.Wavy
+                                    animateValue: false
                                     highlightColor: blendedColors.colPrimary
                                     trackColor: blendedColors.colSecondaryContainer
                                     handleColor: blendedColors.colPrimary
-                                    value: root.player?.position / root.player?.length
+                                    from: 0
+                                    to: 1
+                                    value: root.hasTrackLength ? Math.min(1, Math.max(0, root.player.position / root.player.length)) : 0
                                     onMoved: {
-                                        root.player.position = value * root.player.length;
+                                        if (root.hasTrackLength && root.player?.canSeek)
+                                            root.player.position = value * root.player.length;
                                     }
                                 }
                             }
@@ -260,12 +265,12 @@ Item { // Player instance
                                     left: parent.left
                                     right: parent.right
                                 }
-                                active: !(root.player?.canSeek ?? false)
+                                active: !(root.player?.canSeek ?? false) || !root.hasTrackLength
                                 sourceComponent: StyledProgressBar { 
                                     wavy: root.player?.isPlaying
                                     highlightColor: blendedColors.colPrimary
                                     trackColor: blendedColors.colSecondaryContainer
-                                    value: root.player?.position / root.player?.length
+                                    value: root.hasTrackLength ? Math.min(1, Math.max(0, root.player.position / root.player.length)) : 0
                                 }
                             }
 

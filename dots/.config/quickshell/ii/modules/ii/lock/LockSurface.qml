@@ -11,6 +11,7 @@ import qs.modules.common.widgets
 import qs.modules.common.functions
 import qs.modules.common.panels.lock
 import qs.modules.ii.bar as Bar
+import qs.modules.ii.mediaControls
 import Quickshell
 import Quickshell.Services.SystemTray
 
@@ -21,6 +22,7 @@ MouseArea {
     property bool showInputField: active || context.currentText.length > 0
     readonly property bool requirePasswordToPower: Config.options.lock.security.requirePasswordToPower
     property list<real> visualizerPoints: []
+    readonly property var lockPlayer: MprisController.activePlayer
 
     // Force focus on entry
     function forceFieldFocus() {
@@ -77,10 +79,10 @@ MouseArea {
     }
 
     Timer {
-        interval: 500
-        running: GlobalStates.screenLocked && (MprisController.activePlayer?.isPlaying ?? false)
+        interval: 250
+        running: GlobalStates.screenLocked && (root.lockPlayer?.isPlaying ?? false)
         repeat: true
-        onTriggered: MprisController.activePlayer?.positionChanged()
+        onTriggered: root.lockPlayer?.positionChanged()
     }
 
     // Key presses
@@ -113,14 +115,14 @@ MouseArea {
         spacing: 12
 
         Item {
-            Layout.preferredWidth: 124
-            Layout.preferredHeight: 124
+            Layout.preferredWidth: 248
+            Layout.preferredHeight: 248
             Layout.alignment: Qt.AlignHCenter
 
             Image {
                 id: profilePicture
                 anchors.fill: parent
-                source: Quickshell.shellPath("assets/lock/profile.png")
+                source: Quickshell.shellPath("assets/lock/mohamed.jpeg")
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 visible: status === Image.Ready
@@ -139,7 +141,7 @@ MouseArea {
                 anchors.centerIn: parent
                 visible: profilePicture.status !== Image.Ready
                 text: "account_circle"
-                iconSize: 112
+                iconSize: 224
                 color: Appearance.colors.colPrimary
             }
         }
@@ -165,8 +167,8 @@ MouseArea {
 
             Repeater {
                 model: [
-                    { label: "PUSH COMMANDS TODAY", value: GitPushStats.today.toLocaleString() },
-                    { label: "TOTAL PUSH COMMANDS", value: GitPushStats.total.toLocaleString() }
+                    { label: "PUSH COMMANDS TODAY", value: GitPushStats.today.toLocaleString(), background: Appearance.colors.colPrimaryContainer, foreground: Appearance.colors.colOnPrimaryContainer },
+                    { label: "TOTAL PUSH COMMANDS", value: GitPushStats.total.toLocaleString(), background: Appearance.colors.colSecondaryContainer, foreground: Appearance.colors.colOnSecondaryContainer }
                 ]
 
                 delegate: Rectangle {
@@ -174,7 +176,7 @@ MouseArea {
                     implicitWidth: 174
                     implicitHeight: 56
                     radius: Appearance.rounding.normal
-                    color: Appearance.colors.colBackgroundSurfaceContainer
+                    color: modelData.background
 
                     Column {
                         anchors.centerIn: parent
@@ -184,143 +186,38 @@ MouseArea {
                             text: modelData.value
                             font.pixelSize: Appearance.font.pixelSize.large
                             font.weight: Font.DemiBold
-                            color: Appearance.colors.colOnSurface
+                            color: modelData.foreground
                         }
                         StyledText {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: modelData.label
                             font.pixelSize: Appearance.font.pixelSize.smaller
-                            color: Appearance.colors.colSubtext
+                            color: modelData.foreground
                         }
                     }
                 }
             }
         }
 
-        Rectangle {
-            id: lockMusicCard
+        PlayerControl {
             Layout.fillWidth: true
             Layout.preferredHeight: 166
+            implicitWidth: 540
+            player: root.lockPlayer
+            visualizerPoints: root.visualizerPoints
             radius: Appearance.rounding.large
-            color: Appearance.colors.colBackgroundSurfaceContainer
-            border.width: 1
-            border.color: Appearance.colors.colOutlineVariant
+        }
 
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: 14
-                spacing: 14
-
-                Rectangle {
-                    Layout.preferredWidth: 136
-                    Layout.preferredHeight: 136
-                    radius: Appearance.rounding.normal
-                    color: Appearance.colors.colSurfaceContainerHigh
-                    clip: true
-
-                    StyledImage {
-                        anchors.fill: parent
-                        source: MprisController.activePlayer?.trackArtUrl ?? ""
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        visible: status === Image.Ready
-                    }
-
-                    MaterialSymbol {
-                        anchors.centerIn: parent
-                        text: "album"
-                        iconSize: 42
-                        color: Appearance.colors.colOnSurfaceVariant
-                        visible: !(MprisController.activePlayer?.trackArtUrl?.length > 0)
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    spacing: 3
-
-                    StyledText {
-                        Layout.fillWidth: true
-                        text: MprisController.activePlayer?.trackTitle ?? "Nothing playing"
-                        font.pixelSize: Appearance.font.pixelSize.normal
-                        font.weight: Font.DemiBold
-                        color: Appearance.colors.colOnSurface
-                        elide: Text.ElideRight
-                    }
-
-                    StyledText {
-                        Layout.fillWidth: true
-                        text: MprisController.activePlayer?.trackArtist ?? "Start music to see playback controls"
-                        font.pixelSize: Appearance.font.pixelSize.small
-                        color: Appearance.colors.colSubtext
-                        elide: Text.ElideRight
-                    }
-
-                    Item { Layout.fillHeight: true }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 4
-
-                        StyledText {
-                            text: StringUtils.friendlyTimeForSeconds(MprisController.activePlayer?.position ?? 0)
-                            font.pixelSize: Appearance.font.pixelSize.smaller
-                            color: Appearance.colors.colSubtext
-                        }
-
-                        StyledSlider {
-                            id: lockTrackSlider
-                            Layout.fillWidth: true
-                            configuration: StyledSlider.Configuration.XS
-                            from: 0
-                            to: Math.max(1, MprisController.activePlayer?.length ?? 1)
-                            value: MprisController.activePlayer?.position ?? 0
-                            enabled: MprisController.activePlayer?.canSeek ?? false
-                            onMoved: {
-                                if (MprisController.activePlayer?.canSeek)
-                                    MprisController.activePlayer.position = value;
-                            }
-                        }
-
-                        StyledText {
-                            text: StringUtils.friendlyTimeForSeconds(MprisController.activePlayer?.length ?? 0)
-                            font.pixelSize: Appearance.font.pixelSize.smaller
-                            color: Appearance.colors.colSubtext
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.alignment: Qt.AlignHCenter
-                        spacing: 12
-
-                        IconToolbarButton {
-                            Layout.preferredWidth: 38
-                            Layout.preferredHeight: 38
-                            enabled: MprisController.canGoPrevious
-                            text: "skip_previous"
-                            onClicked: MprisController.previous()
-                        }
-
-                        IconToolbarButton {
-                            Layout.preferredWidth: 44
-                            Layout.preferredHeight: 44
-                            toggled: MprisController.isPlaying
-                            enabled: MprisController.canTogglePlaying
-                            text: MprisController.isPlaying ? "pause" : "play_arrow"
-                            onClicked: MprisController.togglePlaying()
-                        }
-
-                        IconToolbarButton {
-                            Layout.preferredWidth: 38
-                            Layout.preferredHeight: 38
-                            enabled: MprisController.canGoNext
-                            text: "skip_next"
-                            onClicked: MprisController.next()
-                        }
-                    }
-                }
-            }
+        StyledText {
+            Layout.fillWidth: true
+            Layout.preferredHeight: GitQuotes.quote.length > 0 ? 56 : 0
+            visible: GitQuotes.quote.length > 0
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            wrapMode: Text.WordWrap
+            text: GitQuotes.quote
+            font.pixelSize: Appearance.font.pixelSize.normal
+            color: Appearance.colors.colPrimary
         }
     }
 

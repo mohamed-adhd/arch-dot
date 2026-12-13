@@ -1,0 +1,14 @@
+# One quote per line. Add more lines to a section to choose between them.
+# Sections are selected from the number of successful `git commit` commands today.
+
+[zero]
+Make space for the work you want to do.
+Rest is part of the process.
+
+[5-15]
+Small steps, repeated, become momentum.
+Keep your attention on the work in front of you.
+
+[over-15]
+You put in a full day. Take a moment to recognize it.
+Save your progress, then give yourself room to recharge.

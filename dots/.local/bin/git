@@ -2,6 +2,7 @@
 set -u
 
 is_push=false
+is_commit=false
 skip_next=false
 for arg in "$@"; do
     if [[ "$skip_next" == true ]]; then
@@ -9,11 +10,15 @@ for arg in "$@"; do
         continue
     fi
     case "$arg" in
-        -C|-c|--git-dir|--work-tree|--namespace)
+        -C|-c|--config-env|--exec-path|--git-dir|--work-tree|--namespace|--super-prefix)
             skip_next=true
             ;;
         push)
             is_push=true
+            break
+            ;;
+        commit)
+            is_commit=true
             break
             ;;
         --)
@@ -29,6 +34,15 @@ done
 
 if [[ "$is_push" == true ]]; then
     "$HOME/.config/arch-dot/scripts/track-git-push.sh" --record-push >/dev/null 2>&1 || true
+fi
+
+if [[ "$is_commit" == true ]]; then
+    /usr/bin/git "$@"
+    git_status=$?
+    if [[ "$git_status" -eq 0 ]]; then
+        "$HOME/.config/arch-dot/scripts/track-git-push.sh" --record-commit >/dev/null 2>&1 || true
+    fi
+    exit "$git_status"
 fi
 
 exec /usr/bin/git "$@"
