@@ -12,8 +12,12 @@ LazyLoader {
     property Item hoverTarget
     default property Item contentItem
     property real popupBackgroundMargin: 0
+    property color popupColor: Appearance.m3colors.m3surfaceContainer
+    property real popupRadius: Appearance.rounding.small
+    property bool keepOpenWhenHovered: false
+    property bool popupHovered: false
 
-    active: hoverTarget && hoverTarget.containsMouse
+    active: hoverTarget && (hoverTarget.containsMouse || (keepOpenWhenHovered && popupHovered))
 
     component: PanelWindow {
         id: popupWindow
@@ -54,6 +58,43 @@ LazyLoader {
         WlrLayershell.namespace: "quickshell:popup"
         WlrLayershell.layer: WlrLayer.Overlay
 
+        Timer {
+            id: closeTimer
+            interval: 260
+            repeat: false
+            onTriggered: root.popupHovered = false
+        }
+
+        Connections {
+            target: root.hoverTarget
+            function onContainsMouseChanged() {
+                if (!root.keepOpenWhenHovered) return;
+                if (root.hoverTarget.containsMouse) {
+                    closeTimer.stop();
+                    root.popupHovered = true;
+                } else {
+                    closeTimer.restart();
+                }
+            }
+        }
+
+        HoverHandler {
+            enabled: root.keepOpenWhenHovered
+            onHoveredChanged: {
+                if (hovered) {
+                    closeTimer.stop();
+                    root.popupHovered = true;
+                } else if (!root.hoverTarget?.containsMouse) {
+                    closeTimer.restart();
+                }
+            }
+        }
+
+        Component.onCompleted: {
+            if (root.keepOpenWhenHovered && root.hoverTarget?.containsMouse)
+                root.popupHovered = true;
+        }
+
         StyledRectangularShadow {
             target: popupBackground
         }
@@ -70,8 +111,8 @@ LazyLoader {
             }
             implicitWidth: root.contentItem.implicitWidth + margin * 2
             implicitHeight: root.contentItem.implicitHeight + margin * 2
-            color: Appearance.m3colors.m3surfaceContainer
-            radius: Appearance.rounding.small
+            color: root.popupColor
+            radius: root.popupRadius
             children: [root.contentItem]
 
             border.width: 1

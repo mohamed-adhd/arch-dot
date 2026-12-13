@@ -137,14 +137,20 @@ Item { // Bar content region
                 id: workspacesWidget
                 Layout.fillHeight: true
                 MouseArea {
+                    id: workspaceHoverArea
                     // Right-click to toggle overview
                     anchors.fill: parent
                     acceptedButtons: Qt.RightButton
+                    hoverEnabled: true
 
                     onPressed: event => {
                         if (event.button === Qt.RightButton) {
                             GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
                         }
+                    }
+
+                    BarHoverDashboard {
+                        hoverTarget: workspaceHoverArea
                     }
                 }
             }

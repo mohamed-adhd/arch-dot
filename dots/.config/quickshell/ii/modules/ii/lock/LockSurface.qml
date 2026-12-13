@@ -115,8 +115,8 @@ MouseArea {
         spacing: 12
 
         Item {
-            Layout.preferredWidth: 248
-            Layout.preferredHeight: 248
+            Layout.preferredWidth: 496
+            Layout.preferredHeight: 496
             Layout.alignment: Qt.AlignHCenter
 
             Image {
@@ -141,7 +141,7 @@ MouseArea {
                 anchors.centerIn: parent
                 visible: profilePicture.status !== Image.Ready
                 text: "account_circle"
-                iconSize: 224
+                iconSize: 448
                 color: Appearance.colors.colPrimary
             }
         }
